@@ -55,7 +55,7 @@ class SetFakeBlockDisplay(
             val realBlock = currentPosition.toBukkitLocation().safeBlock.type
 
             if (currentPosition != state.position || currentMaterial != state.material) {
-                restoreRealBlock(player, state.position)
+                if (currentPosition != state.position) restoreRealBlock(player, state.position)
                 sendBlockChange(player, currentPosition, currentMaterial)
                 blocks[playerId] = PlayerBlock(currentPosition, currentMaterial)
             } else if (realBlock != currentMaterial) {

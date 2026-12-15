@@ -3,6 +3,7 @@ package com.typewritermc.roadnetwork.pathfinding.pathetic
 import com.typewritermc.core.extension.annotations.Factory
 import com.typewritermc.core.extension.annotations.Parameter
 import com.typewritermc.core.extension.annotations.Singleton
+import com.typewritermc.engine.paper.utils.isFolia
 import com.typewritermc.roadnetwork.roadNetworkMaxDistance
 import de.bsommerfeld.pathetic.api.factory.PathfinderFactory
 import de.bsommerfeld.pathetic.api.pathing.NeighborStrategies
@@ -30,7 +31,8 @@ fun providePathConfiguration(): PathfinderConfiguration.PathfinderConfigurationB
         .heuristicStrategy(HeuristicStrategies.LINEAR)
         .neighborStrategy(NeighborStrategies.DIAGONAL_3D)
         .maxLength(ceil(roadNetworkMaxDistance).toInt() + 2)
-        .pathfindingHooks(listOf(PreloadingHook()))
+        // Pathetic snapshots preloaded chunks off the owning region, which Folia forbids; the processors read blocks themselves.
+        .pathfindingHooks(if (isFolia) emptyList() else listOf(PreloadingHook()))
         .fallback(true)
         .async(true)
 }

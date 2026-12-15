@@ -14,7 +14,8 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-private val isFolia = runCatching { Class.forName("io.papermc.paper.threadedregions.RegionizedServer") }.isSuccess
+/** Use to skip work that is only safe on Paper's single main thread. */
+val isFolia: Boolean = runCatching { Class.forName("io.papermc.paper.threadedregions.RegionizedServer") }.isSuccess
 
 /**
  * A block that is safe to use from any thread.

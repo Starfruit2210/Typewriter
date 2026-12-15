@@ -114,8 +114,11 @@ class ItemSlotBinderDisplay(
     current: Ref<ItemSlotBinderAudienceEntry>,
 ) : PlayerSingleKeyedDisplay<ItemSlotBinderAudienceEntry, Int>(player, slot, displayKClass, current), Listener {
     val namespacedKey = NamespacedKey(plugin, "item_slot_binder_display_${slot}")
-    // Only touched on the player's thread.
+    // resetItem and bound are only touched on the player's thread; active orders setup and tearDown that hop there.
     private var resetItem = ItemStack.empty()
+    private var bound = false
+    @Volatile
+    private var active = false
     @Volatile
     private var lastItem = ItemStack.empty()
 
@@ -127,11 +130,14 @@ class ItemSlotBinderDisplay(
     override fun setup() {
         super.setup()
         val entry = ref.get() ?: throw IllegalStateException("Could not find item slot binder entry, $ref")
+        active = true
         // One task, so a full inventory drops the old item before the slot is overwritten.
         player.onEntity { bind(entry) }
     }
 
     private fun bind(entry: ItemSlotBinderAudienceEntry) {
+        if (!active || bound) return
+        bound = true
         val currentItem = player.inventory.getItem(slot) ?: ItemStack.empty()
         if (currentItem.isEmpty) {
             setItem(item(entry))
@@ -218,7 +224,7 @@ class ItemSlotBinderDisplay(
         val item = item(entry)
         if (lastItem == item) return
         lastItem = item
-        player.onEntity { setItem(item) }
+        player.onEntity { if (bound) setItem(item) }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -261,7 +267,10 @@ class ItemSlotBinderDisplay(
 
     override fun tearDown() {
         super.tearDown()
+        active = false
         player.onEntity {
+            if (!bound) return@onEntity
+            bound = false
             player.inventory.setItem(slot, resetItem)
             resetItem = ItemStack.empty()
         }
