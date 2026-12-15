@@ -10,9 +10,7 @@ import com.typewritermc.engine.paper.entry.audience.SingleKeyedFilter
 import com.typewritermc.engine.paper.entry.entries.*
 import com.typewritermc.engine.paper.plugin
 import com.typewritermc.engine.paper.utils.asMini
-import com.typewritermc.engine.paper.utils.entity
-import com.typewritermc.core.utils.launch
-import kotlinx.coroutines.Dispatchers
+import com.typewritermc.engine.paper.utils.onEntity
 import com.typewritermc.engine.paper.utils.item.Item
 import com.typewritermc.engine.paper.utils.server
 import lirand.api.extensions.events.unregister
@@ -116,7 +114,9 @@ class ItemSlotBinderDisplay(
     current: Ref<ItemSlotBinderAudienceEntry>,
 ) : PlayerSingleKeyedDisplay<ItemSlotBinderAudienceEntry, Int>(player, slot, displayKClass, current), Listener {
     val namespacedKey = NamespacedKey(plugin, "item_slot_binder_display_${slot}")
+    // Only touched on the player's thread.
     private var resetItem = ItemStack.empty()
+    @Volatile
     private var lastItem = ItemStack.empty()
 
     override fun initialize() {
@@ -127,6 +127,11 @@ class ItemSlotBinderDisplay(
     override fun setup() {
         super.setup()
         val entry = ref.get() ?: throw IllegalStateException("Could not find item slot binder entry, $ref")
+        // One task, so a full inventory drops the old item before the slot is overwritten.
+        player.onEntity { bind(entry) }
+    }
+
+    private fun bind(entry: ItemSlotBinderAudienceEntry) {
         val currentItem = player.inventory.getItem(slot) ?: ItemStack.empty()
         if (currentItem.isEmpty) {
             setItem(item(entry))
@@ -170,7 +175,7 @@ class ItemSlotBinderDisplay(
                 SlotReplacementStrategy.MOVE_OR_DROP -> {
                     player.sendMessage("<red>Some items got dropped because the inventory is full.".asMini())
                     // TODO: Make the player drop the item possible from 1.21.4 onwards
-                    Dispatchers.entity(player).launch { player.world.dropItem(player.location, currentItem) }
+                    player.world.dropItem(player.location, currentItem)
                 }
 
                 SlotReplacementStrategy.MOVE_OR_REPLACE -> resetItem = currentItem
@@ -213,7 +218,7 @@ class ItemSlotBinderDisplay(
         val item = item(entry)
         if (lastItem == item) return
         lastItem = item
-        setItem(lastItem)
+        player.onEntity { setItem(item) }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -256,12 +261,17 @@ class ItemSlotBinderDisplay(
 
     override fun tearDown() {
         super.tearDown()
-        player.inventory.setItem(slot, resetItem)
-        resetItem = ItemStack.empty()
+        player.onEntity {
+            player.inventory.setItem(slot, resetItem)
+            resetItem = ItemStack.empty()
+        }
     }
 
     override fun dispose() {
-        super.dispose()
-        unregister()
+        try {
+            super.dispose()
+        } finally {
+            unregister()
+        }
     }
 }

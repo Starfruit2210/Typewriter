@@ -5,6 +5,7 @@ import de.bsommerfeld.pathetic.api.pathing.processing.Cost
 import de.bsommerfeld.pathetic.api.pathing.processing.CostProcessor
 import de.bsommerfeld.pathetic.api.pathing.processing.context.EvaluationContext
 import de.bsommerfeld.pathetic.api.wrapper.PathPosition
+import com.typewritermc.engine.paper.utils.safeBlock
 import de.bsommerfeld.pathetic.bukkit.context.BukkitEnvironmentContext
 import de.bsommerfeld.pathetic.bukkit.mapper.BukkitMapper
 import org.bukkit.util.BoundingBox
@@ -54,7 +55,7 @@ class JumpAwareCostProcessor(
     ): Double {
         val environmentContext = context.environmentContext as BukkitEnvironmentContext
         val toLocation = BukkitMapper.toLocation(toPos, environmentContext.world)
-        val targetBlock = toLocation.block.getRelative(0, -1, 0)
+        val targetBlock = toLocation.safeBlock.getRelative(0, -1, 0)
         val collisionShape = targetBlock.collisionShape
 
         if (collisionShape.boundingBoxes.isEmpty()) {

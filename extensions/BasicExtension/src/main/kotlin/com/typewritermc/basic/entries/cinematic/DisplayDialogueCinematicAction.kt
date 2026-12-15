@@ -12,6 +12,7 @@ import com.typewritermc.engine.paper.utils.GenericPlayerStateProvider.EXP
 import com.typewritermc.engine.paper.utils.GenericPlayerStateProvider.LEVEL
 import com.typewritermc.engine.paper.utils.PlayerState
 import com.typewritermc.engine.paper.utils.entity
+import com.typewritermc.engine.paper.utils.onEntity
 import com.typewritermc.engine.paper.utils.restore
 import com.typewritermc.engine.paper.utils.state
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +54,7 @@ class DisplayDialogueCinematicAction(
 
     override suspend fun setup() {
         super.setup()
-        state = player.state(EXP, LEVEL)
+        state = Dispatchers.entity(player).switchContext { player.state(EXP, LEVEL) }
         setup?.invoke(player)
     }
 
@@ -63,8 +64,10 @@ class DisplayDialogueCinematicAction(
 
         if (segment == null) {
             if (previousSegment != null) {
-                player.exp = 0f
-                player.level = 0
+                player.onEntity {
+                    player.exp = 0f
+                    player.level = 0
+                }
                 reset?.invoke(player)
                 displayText = ""
                 previousSegment = null
@@ -73,16 +76,17 @@ class DisplayDialogueCinematicAction(
         }
 
         if (previousSegment != segment) {
-            player.level = 0
-            player.exp = 1f
             player.playSpeakerSound(speaker)
             previousSegment = segment
             displayText = segment.text.get(player).parsePlaceholders(player)
         }
 
         val percentage = segment percentageAt frame
-        player.level = 0
-        player.exp = 1 - percentage.toFloat()
+        // Exp belongs to the player's thread; the restore in teardown queues behind these writes.
+        player.onEntity {
+            player.level = 0
+            player.exp = 1 - percentage.toFloat()
+        }
 
         // The percentage of the dialogue that should be displayed.
         val displayPercentage = percentage / splitPercentage

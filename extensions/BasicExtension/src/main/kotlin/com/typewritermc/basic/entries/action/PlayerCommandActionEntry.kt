@@ -54,12 +54,15 @@ class PlayerCommandActionEntry(
             val attachment = if (sudo) {
                 player.addAttachment(plugin)
             } else null
-            attachment?.setPermission("*", true)
-            val commands = command.parsePlaceholders(player).lines()
-            for (cmd in commands) {
-                server.dispatchCommand(player, cmd)
+            try {
+                attachment?.setPermission("*", true)
+                val commands = command.parsePlaceholders(player).lines()
+                for (cmd in commands) {
+                    server.dispatchCommand(player, cmd)
+                }
+            } finally {
+                attachment?.remove()
             }
-            attachment?.remove()
         }
     }
 }

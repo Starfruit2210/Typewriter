@@ -7,7 +7,9 @@ import com.typewritermc.core.utils.point.Position
 import com.typewritermc.engine.paper.entry.entries.*
 import com.typewritermc.engine.paper.extensions.packetevents.sendPacketTo
 import com.typewritermc.engine.paper.interaction.interactionContext
+import com.typewritermc.core.utils.launch
 import com.typewritermc.engine.paper.utils.*
+import kotlinx.coroutines.Dispatchers
 import io.github.retrooper.packetevents.util.SpigotConversionUtil
 import org.bukkit.Material
 import org.bukkit.entity.Player
@@ -50,10 +52,10 @@ class SetFakeBlockDisplay(
             val context = player.interactionContext
             val currentPosition = position.get(player, context)
             val currentMaterial = block.get(player, context)
-            val realBlock = currentPosition.toBukkitLocation().block.type
+            val realBlock = currentPosition.toBukkitLocation().safeBlock.type
 
             if (currentPosition != state.position || currentMaterial != state.material) {
-                sendBlockChange(player, state.position, state.position.toBukkitLocation().block.type)
+                restoreRealBlock(player, state.position)
                 sendBlockChange(player, currentPosition, currentMaterial)
                 blocks[playerId] = PlayerBlock(currentPosition, currentMaterial)
             } else if (realBlock != currentMaterial) {
@@ -71,7 +73,16 @@ class SetFakeBlockDisplay(
     }
 
     override fun onPlayerRemove(player: Player) {
-        blocks.remove(player.uniqueId)?.let { sendBlockChange(player, it.position, it.position.toBukkitLocation().block.type) }
+        blocks.remove(player.uniqueId)?.let { restoreRealBlock(player, it.position) }
+    }
+
+    /** Reads the real block on the region that owns it, since this runs on the audience or quit thread. */
+    private fun restoreRealBlock(player: Player, position: Position) {
+        val location = position.toBukkitLocation()
+        if (location.world == null) return
+        Dispatchers.region(location).launch {
+            if (location.isChunkLoaded) sendBlockChange(player, position, location.block.type)
+        }
     }
 
     private fun sendBlockChange(player: Player, position: Position, material: Material) {

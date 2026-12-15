@@ -3,7 +3,8 @@ package com.typewritermc.roadnetwork.pathfinding.pathetic.processors
 import com.typewritermc.engine.paper.entry.entity.EntityPathingCapabilities
 import de.bsommerfeld.pathetic.api.wrapper.PathPosition
 import org.bukkit.World
-import org.bukkit.block.Block
+import com.typewritermc.engine.paper.utils.BlockView
+import com.typewritermc.engine.paper.utils.safeBlockAt
 import org.bukkit.util.BoundingBox
 import org.bukkit.util.Vector
 import kotlin.math.abs
@@ -37,7 +38,7 @@ class NodeClearance(
     private val halfHeight = capabilities.height / 2.0
 
     fun groundY(position: PathPosition): Double {
-        val groundBlock = world.getBlockAt(position.flooredX, position.flooredY - 1, position.flooredZ)
+        val groundBlock = world.safeBlockAt(position.flooredX, position.flooredY - 1, position.flooredZ)
         val surfaceHeight = groundBlock.collisionShape.boundingBoxes.maxOfOrNull { it.maxY } ?: 0.0
         return groundBlock.y + surfaceHeight
     }
@@ -82,7 +83,7 @@ class NodeClearance(
     private fun obstructions(entityCenter: Vector): Sequence<BoundingBox> {
         val searchBox = BoundingBox.of(entityCenter, halfWidth, halfHeight, halfWidth)
         return blocksWithin(searchBox)
-            .filterNot { capabilities.canInteract && NodeTypeProcessor.isOpenable(it) }
+            .filterNot { capabilities.canInteract && NodeTypeProcessor.isOpenable(it.blockData) }
             .flatMap { block ->
                 val collisionBoxes = block.collisionShape.boundingBoxes
                 if (NodeTypeProcessor.isSurfaceFeature(collisionBoxes)) return@flatMap emptySequence()
@@ -95,11 +96,11 @@ class NodeClearance(
             .filter { it.contains(entityCenter) }
     }
 
-    private fun blocksWithin(box: BoundingBox): Sequence<Block> = sequence {
+    private fun blocksWithin(box: BoundingBox): Sequence<BlockView> = sequence {
         for (x in floor(box.minX).toInt()..floor(box.maxX).toInt()) {
             for (y in floor(box.minY).toInt()..floor(box.maxY).toInt()) {
                 for (z in floor(box.minZ).toInt()..floor(box.maxZ).toInt()) {
-                    yield(world.getBlockAt(x, y, z))
+                    yield(world.safeBlockAt(x, y, z))
                 }
             }
         }

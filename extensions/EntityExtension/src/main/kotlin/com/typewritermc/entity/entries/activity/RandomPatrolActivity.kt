@@ -17,6 +17,7 @@ import com.typewritermc.engine.paper.entry.entries.GenericEntityActivityEntry
 import com.typewritermc.engine.paper.logger
 import com.typewritermc.engine.paper.utils.firstWalkableLocationBelow
 import com.typewritermc.engine.paper.utils.logErrorIfNull
+import com.typewritermc.engine.paper.utils.safeBlock
 import com.typewritermc.engine.paper.utils.toBukkitLocation
 import com.typewritermc.roadnetwork.RoadNetwork
 import com.typewritermc.roadnetwork.RoadNetworkEntry
@@ -196,7 +197,7 @@ class RandomPatrolActivity(
             attemptCount++
 
             val gps = PointToPointGPS(roadNetwork, {
-                val raised = if (currentPosition.toBukkitLocation().block.isSolid) {
+                val raised = if (currentPosition.toBukkitLocation().safeBlock.isSolid) {
                     currentPosition.withY { it + 1 }
                 } else {
                     currentPosition

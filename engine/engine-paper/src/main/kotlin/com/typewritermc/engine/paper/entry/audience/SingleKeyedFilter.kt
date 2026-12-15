@@ -9,7 +9,9 @@ import com.typewritermc.engine.paper.entry.entries.TickableDisplay
 import org.bukkit.entity.Player
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import com.typewritermc.engine.paper.logger
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KClass
 
 abstract class SingleKeyedFilter<E : AudienceFilterEntry, K, D : PlayerSingleKeyedDisplay<E, K>>(
@@ -17,7 +19,7 @@ abstract class SingleKeyedFilter<E : AudienceFilterEntry, K, D : PlayerSingleKey
     private val createDisplay: (Player) -> D,
 ) : AudienceFilter(ref), TickableDisplay {
     protected abstract val displays: MutableMap<MultiKey<UUID, K>, D>
-    private val previousKeys = mutableMapOf<UUID, K>()
+    private val previousKeys = ConcurrentHashMap<UUID, K>()
 
     abstract fun key(player: Player): K
 
@@ -37,7 +39,11 @@ abstract class SingleKeyedFilter<E : AudienceFilterEntry, K, D : PlayerSingleKey
     private fun removePlayerFromDisplay(player: Player, key: K) {
         displays.computeIfPresent(MultiKey(player.uniqueId, key)) { _, display ->
             if (display.onRemovedBy(ref)) {
-                display.dispose()
+                // A failing dispose must still drop the display, or it leaks for the rest of the session.
+                runCatching { display.dispose() }.onFailure {
+                    logger.severe("Failed to dispose display for '${player.name}': ${it.message}")
+                    it.printStackTrace()
+                }
                 null
             } else {
                 display

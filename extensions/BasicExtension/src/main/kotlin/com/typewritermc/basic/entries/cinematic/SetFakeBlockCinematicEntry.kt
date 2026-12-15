@@ -11,7 +11,11 @@ import com.typewritermc.engine.paper.entry.entries.*
 import com.typewritermc.engine.paper.entry.temporal.SimpleCinematicAction
 import com.typewritermc.engine.paper.extensions.packetevents.sendPacketTo
 import com.typewritermc.engine.paper.interaction.interactionContext
+import com.typewritermc.core.utils.switchContext
+import com.typewritermc.engine.paper.utils.onEntity
+import com.typewritermc.engine.paper.utils.region
 import com.typewritermc.engine.paper.utils.toBukkitLocation
+import kotlinx.coroutines.Dispatchers
 import com.typewritermc.engine.paper.utils.toPacketVector3i
 import io.github.retrooper.packetevents.util.SpigotConversionUtil
 import org.bukkit.Material
@@ -59,7 +63,11 @@ class SetFakeBlockCinematicAction(
         super.stopSegment(segment)
 
         val bukkitLocation = lastLocation?.toBukkitLocation() ?: return
-        player.sendBlockChange(bukkitLocation, bukkitLocation.block.blockData)
+        if (bukkitLocation.world == null) return
+        val realBlock = Dispatchers.region(bukkitLocation).switchContext {
+            if (bukkitLocation.isChunkLoaded) bukkitLocation.block.blockData else null
+        } ?: return
+        player.onEntity { player.sendBlockChange(bukkitLocation, realBlock) }
     }
 }
 

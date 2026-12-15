@@ -17,7 +17,10 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import it.unimi.dsi.fastutil.objects.ObjectSet
 import org.bukkit.Material
 import org.bukkit.Tag
-import org.bukkit.block.Block
+import com.typewritermc.engine.paper.utils.BlockView
+import com.typewritermc.engine.paper.utils.safeBlock
+import com.typewritermc.engine.paper.utils.safeBlockAt
+import org.bukkit.block.data.BlockData
 import org.bukkit.block.data.Openable
 import org.bukkit.block.data.type.Door
 import org.bukkit.block.data.type.Gate
@@ -67,9 +70,9 @@ class NodeTypeProcessor(private val capabilities: EntityPathingCapabilities = En
                     (((z + 33554432L) and 0x3FFFFFF) shl 12) or  // 26 bits for Z (33M range)
                     ((y + 2048L) and 0xFFF)                      // 12 bits for Y (2K range)
 
-        fun isOpenable(block: Block): Boolean = when (block.blockData) {
-            is Door -> block.type != Material.IRON_DOOR
-            is TrapDoor -> block.type != Material.IRON_TRAPDOOR
+        fun isOpenable(blockData: BlockData): Boolean = when (blockData) {
+            is Door -> blockData.material != Material.IRON_DOOR
+            is TrapDoor -> blockData.material != Material.IRON_TRAPDOOR
             is Gate -> true
             else -> false
         }
@@ -130,7 +133,7 @@ class NodeTypeProcessor(private val capabilities: EntityPathingCapabilities = En
             val location = BukkitMapper.toLocation(position, environmentContext.world)
             val world = location.world ?: return@apply
 
-            val block = location.block
+            val block = location.safeBlock
             val blockData = block.blockData
             val blockType = block.type
 
@@ -185,7 +188,7 @@ class NodeTypeProcessor(private val capabilities: EntityPathingCapabilities = En
                 Tag.FENCES.isTagged(blockType) || Tag.WALLS.isTagged(blockType) -> add(PathNodeProperty.FENCE)
             }
 
-            if (isOpenable(block)) {
+            if (isOpenable(blockData)) {
                 add(PathNodeProperty.OPENABLE)
             }
 
@@ -193,7 +196,7 @@ class NodeTypeProcessor(private val capabilities: EntityPathingCapabilities = En
                 add(PathNodeProperty.SURFACE_FEATURE)
             }
 
-            val blockBelow = world.getBlockAt(location.blockX, location.blockY - 1, location.blockZ)
+            val blockBelow = world.safeBlockAt(location.blockX, location.blockY - 1, location.blockZ)
             if (isSurfaceWalkable(blockBelow)) {
                 add(PathNodeProperty.WALKABLE_SURFACE)
             }
@@ -204,7 +207,7 @@ class NodeTypeProcessor(private val capabilities: EntityPathingCapabilities = En
      * A surface is considered walkable if the block is solid and provides
      * a horizontal surface that an entity can actually stand on.
      */
-    private fun isSurfaceWalkable(surfaceBlock: Block): Boolean {
+    private fun isSurfaceWalkable(surfaceBlock: BlockView): Boolean {
         return surfaceBlock.collisionShape.boundingBoxes.any { box ->
             val width = box.maxX - box.minX
             val length = box.maxZ - box.minZ

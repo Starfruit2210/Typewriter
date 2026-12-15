@@ -40,7 +40,7 @@ fun <RWP> RWP.toBukkitLocation(): org.bukkit.Location where RWP : Point<RWP>, RW
 fun <RWP> RWP.firstWalkableLocationBelow(maxDepth: Int = 7): RWP? where RWP : Point<RWP>, RWP : Rotatable<RWP>, RWP : WorldHolder<RWP> {
     val location = toBukkitLocation()
     repeat(maxDepth + 1) {
-        if (!location.block.isPassable) return withY(location.y + 1)
+        if (!location.safeBlock.isPassable) return withY(location.y + 1)
         location.y--
     }
     return null

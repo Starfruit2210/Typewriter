@@ -15,6 +15,7 @@ import com.typewritermc.engine.paper.entry.audience.PlayerSingleDisplay
 import com.typewritermc.engine.paper.entry.audience.SingleFilter
 import com.typewritermc.engine.paper.entry.entries.*
 import com.typewritermc.engine.paper.logger
+import com.typewritermc.engine.paper.utils.onEntity
 import org.bukkit.entity.Player
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
@@ -83,8 +84,9 @@ private class PlayerExpDisplay(
     private var currentExperience: Int? = null
     private val expression = Expression(levelRequirement)
 
+    // Exp is only read and written on the player's thread; its task queue keeps capture, updates and restore in order.
     override fun initialize() {
-        originalExperienceLevel = ExperienceLevel(player.exp, player.level)
+        player.onEntity { originalExperienceLevel = ExperienceLevel(player.exp, player.level) }
         super.initialize()
     }
 
@@ -99,9 +101,11 @@ private class PlayerExpDisplay(
 
     override fun dispose() {
         super.dispose()
-        originalExperienceLevel?.let { old ->
-            player.exp = old.exp
-            player.level = old.level
+        player.onEntity {
+            originalExperienceLevel?.let { old ->
+                player.exp = old.exp
+                player.level = old.level
+            }
         }
     }
 
@@ -110,8 +114,10 @@ private class PlayerExpDisplay(
         if (exp == currentExperience) return
         currentExperience = exp
         val level = calculateLevel(exp)
-        player.exp = level.exp
-        player.level = level.level
+        player.onEntity {
+            player.exp = level.exp
+            player.level = level.level
+        }
     }
 
     private fun calculateLevel(experience: Int): ExperienceLevel {

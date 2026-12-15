@@ -21,7 +21,7 @@ import de.bsommerfeld.pathetic.bukkit.mapper.BukkitMapper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import org.bukkit.World
-import org.bukkit.block.Block
+
 import org.bukkit.util.BoundingBox
 import kotlin.math.*
 
@@ -527,13 +527,13 @@ sealed interface NavigationActivityTaskState {
             var nextObstacleY = Double.NEGATIVE_INFINITY
 
             if (target.y != targetBlockY.toDouble()) {
-                val blockAtTarget = world.getBlockAt(target.blockX, targetBlockY, target.blockZ)
+                val blockAtTarget = world.safeBlockAt(target.blockX, targetBlockY, target.blockZ)
                 if (blockAtTarget.collisionShape.boundingBoxes.isNotEmpty()) {
                     nextObstacleY = max(nextObstacleY, worldObstacleHeightSwept(currentStandingBlock, blockAtTarget))
                 }
             }
 
-            val blockBelowTarget = world.getBlockAt(target.blockX, targetBlockY - 1, target.blockZ)
+            val blockBelowTarget = world.safeBlockAt(target.blockX, targetBlockY - 1, target.blockZ)
             if (blockBelowTarget.collisionShape.boundingBoxes.isNotEmpty()) {
                 nextObstacleY = max(nextObstacleY, worldObstacleHeightSwept(currentStandingBlock, blockBelowTarget))
             }
@@ -670,12 +670,12 @@ sealed interface NavigationActivityTaskState {
             super.dispose()
         }
 
-        private fun currentStandingBlock(world: World): Block {
+        private fun currentStandingBlock(world: World): BlockView {
             val (x, y, z) = Triple(location.blockX, location.blockY, location.blockZ)
 
-            world.getBlockAt(x, y, z).takeIf { it.isSolid }?.let { return it }
+            world.safeBlockAt(x, y, z).takeIf { it.isSolid }?.let { return it }
 
-            val belowBlock = world.getBlockAt(x, y - 1, z)
+            val belowBlock = world.safeBlockAt(x, y - 1, z)
             if (belowBlock.isSolid) return belowBlock
 
             // Search Y levels by proximity to entity
@@ -683,7 +683,7 @@ sealed interface NavigationActivityTaskState {
 
             return yLevels.firstNotNullOfOrNull { yLevel ->
                 neighborPositions(x, z)
-                    .map { (nx, nz) -> world.getBlockAt(nx, yLevel, nz) }
+                    .map { (nx, nz) -> world.safeBlockAt(nx, yLevel, nz) }
                     .filter { it.isSolid }
                     .minByOrNull { block -> distanceSquaredTo(block) }
             } ?: belowBlock // Fallback when no solid neighbors exist
@@ -693,13 +693,13 @@ sealed interface NavigationActivityTaskState {
             x + 1 to z, x - 1 to z, x to z + 1, x to z - 1
         )
 
-        private fun distanceSquaredTo(block: Block): Double {
+        private fun distanceSquaredTo(block: BlockView): Double {
             val dx = location.x - (block.x + 0.5)
             val dz = location.z - (block.z + 0.5)
             return dx * dx + dz * dz
         }
 
-        private fun worldObstacleHeightSwept(fromBlock: Block, toBlock: Block): Double {
+        private fun worldObstacleHeightSwept(fromBlock: BlockView, toBlock: BlockView): Double {
             val movementVector = toBlock.location.toVector()
                 .subtract(fromBlock.location.toVector())
                 .apply { y = 0.0 }
@@ -790,7 +790,7 @@ sealed interface NavigationActivityTaskState {
             }
         }
 
-        private fun worldSurfaceHeightAtCenter(block: Block): Double {
+        private fun worldSurfaceHeightAtCenter(block: BlockView): Double {
             val boundingBoxes = block.collisionShape.boundingBoxes
             val entityCenter = 0.5
             val halfWidth = capabilities.width / 2.0
@@ -807,10 +807,10 @@ sealed interface NavigationActivityTaskState {
         }
 
         private fun computeSurfaceY(world: World, blockX: Int, blockY: Int, blockZ: Int): Double {
-            val groundBlock = world.getBlockAt(blockX, blockY - 1, blockZ)
+            val groundBlock = world.safeBlockAt(blockX, blockY - 1, blockZ)
             val groundSurfaceY = worldSurfaceHeightAtCenter(groundBlock)
 
-            val nodeBlock = world.getBlockAt(blockX, blockY, blockZ)
+            val nodeBlock = world.safeBlockAt(blockX, blockY, blockZ)
             val nodeCollision = nodeBlock.collisionShape.boundingBoxes
             if (nodeCollision.isNotEmpty()) {
                 val nodeSurfaceY = worldSurfaceHeightAtCenter(nodeBlock)

@@ -11,7 +11,6 @@ import com.typewritermc.core.utils.point.toVector
 import com.typewritermc.engine.paper.entry.entity.PositionProperty
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap
 import org.bukkit.World
-import org.bukkit.block.Block
 import org.bukkit.util.BoundingBox
 import kotlin.math.*
 
@@ -39,7 +38,7 @@ class BlockCollision(private val maxStepHeight: Double = 0.6) {
         val lastShapePos = lastPhysicsResult.collisionShapePositions?.get(1) ?: return null
 
         val currentBlock = getter.blockAt(lastShapePos.blockX, lastShapePos.blockY, lastShapePos.blockZ)
-        val currentShape = currentBlock.collisionShape()
+        val currentShape = currentBlock.physicsShape()
 
         val lastBlockBoxes = lastShape.boundingBoxes()
         val currentBlockBoxes = currentShape.boundingBoxes()
@@ -722,7 +721,7 @@ class BlockCollision(private val maxStepHeight: Double = 0.6) {
         rayStart: Vector,
         rayEnd: Vector,
         getter: BukkitBlockGetter,
-        isBlockPassable: ((Block) -> Boolean)? = null
+        isBlockPassable: ((BlockView) -> Boolean)? = null
     ): Boolean {
         val direction = rayEnd.sub(rayStart)
         val distance = direction.length
@@ -1159,7 +1158,7 @@ interface Shape {
 }
 
 class BukkitBlockShape(
-    val block: Block
+    val block: BlockView
 ) : Shape {
     private val collidedShape by lazy(LazyThreadSafetyMode.NONE) { block.collisionShape }
 
@@ -1401,7 +1400,7 @@ class BukkitBlockShape(
     }
 }
 
-fun Block.collisionShape(): Shape = BukkitBlockShape(this)
+fun BlockView.physicsShape(): Shape = BukkitBlockShape(this)
 
 data class CachedShapeData(
     val shape: Shape,
@@ -1453,17 +1452,15 @@ class BukkitBlockGetter(
                 (((z + 33554432L) and 0x3FFFFFF) shl 12) or  // 26 bits for Z (33M range)
                 ((y + 2048L) and 0xFFF)                      // 12 bits for Y (2K range)
 
-    fun blockAt(x: Int, y: Int, z: Int): Block {
-        return world.getBlockAt(x, y, z)
-    }
+    fun blockAt(x: Int, y: Int, z: Int): BlockView = world.safeBlockAt(x, y, z)
 
-    fun blockAt(pos: Vector): Block = blockAt(pos.x.toInt(), pos.y.toInt(), pos.z.toInt())
+    fun blockAt(pos: Vector): BlockView = blockAt(pos.x.toInt(), pos.y.toInt(), pos.z.toInt())
 
     fun cachedShapeData(x: Int, y: Int, z: Int): CachedShapeData {
         val key = blockKey(x, y, z)
         return shapeDataCache.getOrPut(key) {
             val block = blockAt(x, y, z)
-            val shape = block.collisionShape()
+            val shape = block.physicsShape()
             CachedShapeData.fromShape(shape)
         }
     }

@@ -5,6 +5,7 @@ import de.bsommerfeld.pathetic.api.pathing.processing.CostProcessor
 import de.bsommerfeld.pathetic.api.pathing.processing.context.EvaluationContext
 import de.bsommerfeld.pathetic.api.wrapper.PathPosition
 import de.bsommerfeld.pathetic.api.wrapper.PathVector
+import com.typewritermc.engine.paper.utils.safeBlock
 import de.bsommerfeld.pathetic.bukkit.context.BukkitEnvironmentContext
 import de.bsommerfeld.pathetic.bukkit.mapper.BukkitMapper
 import kotlin.math.abs
@@ -99,6 +100,6 @@ class SpaceAwareCostProcessor(
     private fun isWall(position: PathPosition, context: EvaluationContext): Boolean {
         val environmentContext = context.environmentContext as BukkitEnvironmentContext
         val location = BukkitMapper.toLocation(position, environmentContext.world)
-        return location.block.isSolid
+        return location.safeBlock.isSolid
     }
 }

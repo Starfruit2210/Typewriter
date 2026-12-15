@@ -11,6 +11,7 @@ import com.typewritermc.engine.paper.entry.entries.ActionEntry
 import com.typewritermc.engine.paper.entry.entries.ActionTrigger
 import com.typewritermc.engine.paper.entry.entries.ConstVar
 import com.typewritermc.engine.paper.entry.entries.Var
+import com.typewritermc.engine.paper.utils.onEntity
 import com.typewritermc.engine.paper.utils.toBukkitVector
 import org.bukkit.entity.Player
 
@@ -31,6 +32,7 @@ class ApplyVelocityActionEntry(
     val force: Var<Vector> = ConstVar(Vector(0.0, 0.0, 0.0)),
 ) : ActionEntry {
     override fun ActionTrigger.execute() {
-        player.velocity = player.velocity.add(force.get(player, context).toBukkitVector())
+        val force = force.get(player, context).toBukkitVector()
+        player.onEntity { player.velocity = player.velocity.add(force) }
     }
 }

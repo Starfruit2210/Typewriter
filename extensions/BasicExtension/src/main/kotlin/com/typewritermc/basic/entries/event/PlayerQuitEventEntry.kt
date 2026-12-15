@@ -9,7 +9,8 @@ import com.typewritermc.core.extension.annotations.EntryListener
 import com.typewritermc.core.interaction.context
 import com.typewritermc.engine.paper.entry.*
 import com.typewritermc.engine.paper.entry.entries.EventEntry
-import kotlinx.coroutines.runBlocking
+import com.typewritermc.core.utils.launch
+import kotlinx.coroutines.Dispatchers
 import org.bukkit.event.player.PlayerQuitEvent
 
 @Entry("on_player_quit", "When the player quits the server", Colors.YELLOW, "fluent:person-subtract-20-filled")
@@ -28,7 +29,11 @@ class PlayerQuitEventEntry(
 
 @EntryListener(PlayerQuitEventEntry::class)
 fun onQuit(event: PlayerQuitEvent, query: Query<PlayerQuitEventEntry>) {
-    runBlocking {
-        query.find().flatMap { it.eventTriggers }.toList().forceTriggerFor(event.player, context())
+    val triggers = query.find().flatMap { it.eventTriggers }.toList()
+    if (triggers.isEmpty()) return
+    // Starts inline, so the session is found before it is torn down, but suspends instead of blocking the
+    // player's region thread when the session ticker holds the event lock and waits on that same thread.
+    Dispatchers.Unconfined.launch {
+        triggers.forceTriggerFor(event.player, context())
     }
 }

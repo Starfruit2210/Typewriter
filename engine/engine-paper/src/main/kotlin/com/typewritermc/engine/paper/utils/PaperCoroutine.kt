@@ -67,10 +67,13 @@ fun Dispatchers.region(location: Location): CoroutineDispatcher {
     }
 }
 
-/** Runs immediately on the entity's owner, or schedules work if called from another thread. */
+/**
+ * Runs immediately on the entity's owner, or schedules work if called from another thread.
+ * Once the plugin is disabled the schedulers reject tasks, so shutdown cleanup runs inline like [Dispatchers.entity].
+ */
 fun Entity.onEntity(block: () -> Unit) {
-    if (Bukkit.isOwnedByCurrentRegion(this)) block()
-    else if (plugin.isEnabled) scheduler.execute(plugin, block, null, 1)
+    if (!plugin.isEnabled || Bukkit.isOwnedByCurrentRegion(this)) block()
+    else scheduler.execute(plugin, block, null, 1)
 }
 
 /** Clears the caller's ownership assumptions before handling an asynchronous event. */

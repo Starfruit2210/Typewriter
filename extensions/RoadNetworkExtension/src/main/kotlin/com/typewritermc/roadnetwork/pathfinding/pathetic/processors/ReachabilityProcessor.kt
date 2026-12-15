@@ -5,7 +5,9 @@ import com.typewritermc.engine.paper.entry.entity.EntityPathingCapabilities
 import com.typewritermc.engine.paper.entry.entity.PositionProperty
 import com.typewritermc.engine.paper.entry.entity.toProperty
 import com.typewritermc.engine.paper.utils.BlockCollision
+import com.typewritermc.engine.paper.utils.BlockView
 import com.typewritermc.engine.paper.utils.BukkitBlockGetter
+import com.typewritermc.engine.paper.utils.safeBlockAt
 import com.typewritermc.engine.paper.utils.PhysicsResult
 import com.typewritermc.roadnetwork.content.debug.DebugRecorderSupplier
 import com.typewritermc.roadnetwork.content.debug.PathfindingDebugEvent
@@ -17,7 +19,6 @@ import de.bsommerfeld.pathetic.api.wrapper.PathPosition
 import de.bsommerfeld.pathetic.bukkit.context.BukkitEnvironmentContext
 import org.bukkit.Location
 import org.bukkit.World
-import org.bukkit.block.Block
 import org.bukkit.block.data.Openable
 import org.bukkit.util.BoundingBox
 import kotlin.math.ceil
@@ -288,7 +289,7 @@ class ReachabilityProcessor(
             Vector(-halfWidth, height, 0.0)
         )
 
-        val isBlockPassablePredicate: (Block) -> Boolean = { block ->
+        val isBlockPassablePredicate: (BlockView) -> Boolean = { block ->
             isBlockPassable(block)
         }
 
@@ -304,11 +305,11 @@ class ReachabilityProcessor(
         if (properties?.let { isPassable(it) } == true) return true
 
         val world = (context.environmentContext as? BukkitEnvironmentContext)?.world ?: return false
-        val block = world.getBlockAt(pos.x.toInt(), pos.y.toInt(), pos.z.toInt())
+        val block = world.safeBlockAt(pos.x.toInt(), pos.y.toInt(), pos.z.toInt())
         return isEntityCenterFreeOfCollision(block)
     }
 
-    private fun isEntityCenterFreeOfCollision(block: Block): Boolean {
+    private fun isEntityCenterFreeOfCollision(block: BlockView): Boolean {
         val halfWidth = capabilities.width / 2.0
         val entityMin = 0.5 - halfWidth
         val entityMax = 0.5 + halfWidth
@@ -324,7 +325,7 @@ class ReachabilityProcessor(
                 (properties.contains(PathNodeProperty.OPENABLE) && capabilities.canInteract) ||
                 properties.contains(PathNodeProperty.OPEN)
 
-    private fun isBlockPassable(block: Block): Boolean =
+    private fun isBlockPassable(block: BlockView): Boolean =
         !block.type.isSolid || (block.blockData is Openable && capabilities.canInteract) || (block.blockData is Openable && (block.blockData as Openable).isOpen)
 
     private fun createRelativeEntityBoundingBox(): BoundingBox {

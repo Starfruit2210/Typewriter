@@ -108,13 +108,15 @@ class CommandAction(
             val attachment = if (segment.sudo) {
                 player.addAttachment(plugin)
             } else null
-            attachment?.setPermission("*", true)
-            segment.command.parsePlaceholders(player)
-                .lines()
-                .filter { it.isNotBlank() }
-                .forEach(run)
-
-            attachment?.remove()
+            try {
+                attachment?.setPermission("*", true)
+                segment.command.parsePlaceholders(player)
+                    .lines()
+                    .filter { it.isNotBlank() }
+                    .forEach(run)
+            } finally {
+                attachment?.remove()
+            }
         }
     }
 }
