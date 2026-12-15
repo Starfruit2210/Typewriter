@@ -12,7 +12,6 @@ import com.typewritermc.engine.paper.entry.temporal.SimpleCinematicAction
 import com.typewritermc.engine.paper.extensions.packetevents.sendPacketTo
 import com.typewritermc.engine.paper.interaction.interactionContext
 import com.typewritermc.core.utils.switchContext
-import com.typewritermc.engine.paper.utils.onEntity
 import com.typewritermc.engine.paper.utils.region
 import com.typewritermc.engine.paper.utils.toBukkitLocation
 import kotlinx.coroutines.Dispatchers
@@ -62,12 +61,14 @@ class SetFakeBlockCinematicAction(
     override suspend fun stopSegment(segment: SetFakeBlockSegment) {
         super.stopSegment(segment)
 
-        val bukkitLocation = lastLocation?.toBukkitLocation() ?: return
+        val position = lastLocation ?: return
+        val bukkitLocation = position.toBukkitLocation()
         if (bukkitLocation.world == null) return
         val realBlock = Dispatchers.region(bukkitLocation).switchContext {
             if (bukkitLocation.isChunkLoaded) bukkitLocation.block.blockData else null
         } ?: return
-        player.onEntity { player.sendBlockChange(bukkitLocation, realBlock) }
+        val state = SpigotConversionUtil.fromBukkitBlockData(realBlock)
+        WrapperPlayServerBlockChange(position.toPacketVector3i(), state.globalId).sendPacketTo(player)
     }
 }
 
