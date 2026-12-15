@@ -16,7 +16,8 @@ import com.typewritermc.engine.paper.entry.entries.ConstVar
 import com.typewritermc.engine.paper.entry.entries.Var
 import com.typewritermc.engine.paper.extensions.placeholderapi.parsePlaceholders
 import com.typewritermc.engine.paper.plugin
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.onEntity
+import com.typewritermc.engine.paper.utils.region
 import com.typewritermc.engine.paper.utils.toBukkitLocation
 import io.lumine.mythic.api.mobs.entities.SpawnReason
 import io.lumine.mythic.bukkit.BukkitAdapter
@@ -48,16 +49,21 @@ class SpawnMobActionEntry(
     override fun ActionTrigger.execute() {
         val mob = MythicBukkit.inst().mobManager.getMythicMob(mobName.get(player, context).parsePlaceholders(player))
         if (!mob.isPresent) return
+        val location = spawnLocation.get(player, context).toBukkitLocation()
+        if (location.world == null) return
+        val mobLevel = level.get(player, context)
 
-        Dispatchers.Sync.launch {
+        Dispatchers.region(location).launch {
             mob.get().spawn(
-                BukkitAdapter.adapt(spawnLocation.get(player, context).toBukkitLocation()),
-                level.get(player, context),
+                BukkitAdapter.adapt(location),
+                mobLevel,
                 SpawnReason.OTHER
             ) {
                 if (onlyVisibleForPlayer) {
                     it.isVisibleByDefault = false
-                    player.showEntity(plugin, it)
+                    player.onEntity {
+                        player.showEntity(plugin, it)
+                    }
                 }
             }
         }

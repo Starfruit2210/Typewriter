@@ -11,7 +11,8 @@ import com.typewritermc.engine.paper.entry.Criteria
 import com.typewritermc.engine.paper.entry.entries.*
 import com.typewritermc.engine.paper.entry.temporal.SimpleCinematicAction
 import com.typewritermc.engine.paper.extensions.placeholderapi.parsePlaceholders
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.entity
+import com.typewritermc.engine.paper.utils.region
 import com.typewritermc.engine.paper.utils.server
 import com.typewritermc.engine.paper.utils.toBukkitLocation
 import io.lumine.mythic.api.mobs.GenericCaster
@@ -63,11 +64,16 @@ class MobCinematicAction(
     override suspend fun startSegment(segment: MythicMobSegment) {
         super.startSegment(segment)
 
-        Dispatchers.Sync.switchContext {
+        val (resolvedMobName, spawnLoc) = Dispatchers.entity(player).switchContext {
+            segment.mobName.get(player).parsePlaceholders(player) to segment.location.get(player).toBukkitLocation()
+        }
+        if (spawnLoc.world == null) return
+
+        Dispatchers.region(spawnLoc).switchContext {
             val mob =
                 MythicBukkit.inst().mobManager.spawnMob(
-                    segment.mobName.get(player).parsePlaceholders(player),
-                    segment.location.get(player).toBukkitLocation()
+                    resolvedMobName,
+                    spawnLoc
                 )
             this@MobCinematicAction.mob = mob
             val hideMechanic = MythicBukkit.inst().skillManager.getMechanic("hide")
@@ -92,9 +98,15 @@ class MobCinematicAction(
     override suspend fun stopSegment(segment: MythicMobSegment) {
         super.stopSegment(segment)
 
-        mob?.let {
-            it.despawn()
-            mob = null
+        val activeMob = mob ?: return
+        mob = null
+        val bukkitEntity = activeMob.entity.bukkitEntity
+        if (bukkitEntity != null) {
+            Dispatchers.entity(bukkitEntity).switchContext {
+                activeMob.despawn()
+            }
+        } else {
+            activeMob.despawn()
         }
     }
 }

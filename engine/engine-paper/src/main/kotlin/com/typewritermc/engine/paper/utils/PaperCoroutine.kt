@@ -35,7 +35,11 @@ private val globalDispatcher = SchedulerDispatcher(Bukkit::isGlobalTickThread) {
 val Dispatchers.Global: CoroutineDispatcher get() = globalDispatcher
 
 /** Use [Global] for server-wide work or an entity or region dispatcher for game state. */
-@Deprecated("Choose the dispatcher that owns the state", ReplaceWith("Dispatchers.Global"))
+@Deprecated(
+    message = "Choose Dispatchers.Global, Dispatchers.entity(entity), or Dispatchers.region(location)",
+    replaceWith = ReplaceWith("Dispatchers.Global"),
+    level = DeprecationLevel.ERROR,
+)
 val Dispatchers.Sync: CoroutineDispatcher get() = globalDispatcher
 
 private val asyncDispatcher = SchedulerDispatcher({ false }) { task, _ ->

@@ -13,9 +13,8 @@ import com.typewritermc.engine.paper.entry.entries.ActionTrigger
 import com.typewritermc.engine.paper.entry.entries.ConstVar
 import com.typewritermc.engine.paper.entry.entries.Var
 import com.typewritermc.engine.paper.extensions.placeholderapi.parsePlaceholders
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.onEntity
 import io.lumine.mythic.bukkit.MythicBukkit
-import kotlinx.coroutines.Dispatchers
 
 
 @Entry("despawn_mythicmobs_mob", "Despawn a mob from MythicMobs", Colors.ORANGE, "fluent:crown-subtract-24-filled")
@@ -38,14 +37,13 @@ class DespawnMobActionEntry(
     override fun ActionTrigger.execute() {
         val mob = MythicBukkit.inst().mobManager.getMythicMob(mobName.get(player, context).parsePlaceholders(player))
         if (!mob.isPresent) return
-
-        Dispatchers.Sync.launch {
-            MythicBukkit.inst().mobManager.activeMobs.removeIf {
-                if (it.type == mob.get()) {
-                    it.entity.remove()
-                    return@removeIf true
-                }
-                false
+        val targetType = mob.get()
+        val matchingMobs = MythicBukkit.inst().mobManager.activeMobs.filter { it.type == targetType }
+        for (activeMob in matchingMobs) {
+            val bukkitEntity = activeMob.entity.bukkitEntity ?: continue
+            bukkitEntity.onEntity {
+                activeMob.entity.remove()
+                MythicBukkit.inst().mobManager.activeMobs.remove(activeMob)
             }
         }
     }

@@ -8,7 +8,7 @@ import com.typewritermc.engine.paper.entry.entries.AudienceDisplay
 import com.typewritermc.engine.paper.entry.entries.AudienceEntry
 import com.typewritermc.engine.paper.entry.entries.TickableDisplay
 import com.typewritermc.engine.paper.entry.inAudience
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.Global
 import com.typewritermc.example.entries.trigger.SomeBukkitEvent
 import kotlinx.coroutines.Dispatchers
 import org.bukkit.entity.Player
@@ -65,9 +65,9 @@ class TickableAudienceDisplay : AudienceDisplay(), TickableDisplay {
         }
 
         // This is running asynchronously
-        // If you need to do something on the main thread
-        Dispatchers.Sync.launch {
-            // Though this will run a tick later, to sync with the bukkit scheduler.
+        // If you need to do something on the global region thread
+        Dispatchers.Global.launch {
+            // Though this will run a tick later, on the global scheduler.
         }
     }
     // highlight-end

@@ -16,6 +16,7 @@ import com.typewritermc.engine.paper.entry.entries.ConstVar
 import com.typewritermc.engine.paper.entry.entries.Var
 import com.typewritermc.engine.paper.extensions.placeholderapi.parsePlaceholders
 import com.typewritermc.engine.paper.utils.Global
+import com.typewritermc.engine.paper.utils.entity
 import com.typewritermc.engine.paper.utils.server
 import kotlinx.coroutines.Dispatchers
 import org.bukkit.Bukkit
@@ -41,12 +42,14 @@ class ConsoleCommandActionEntry(
 ) : ActionEntry {
     override fun ActionTrigger.execute() {
         val command = command.get(player, context)
-        // Run in the main thread
+        // Parse placeholders on the player's owning region, then dispatch commands on the global thread
         if (command.isBlank()) return
-        Dispatchers.Global.launch {
+        Dispatchers.entity(player).launch {
             val commands = command.parsePlaceholders(player).lines()
-            for (cmd in commands) {
-                server.dispatchCommand(Bukkit.getConsoleSender(), cmd)
+            Dispatchers.Global.launch {
+                for (cmd in commands) {
+                    server.dispatchCommand(Bukkit.getConsoleSender(), cmd)
+                }
             }
         }
     }
