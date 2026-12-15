@@ -12,7 +12,7 @@ import com.typewritermc.engine.paper.entry.entries.ActionEntry
 import com.typewritermc.engine.paper.entry.entries.ActionTrigger
 import com.typewritermc.engine.paper.entry.entries.ConstVar
 import com.typewritermc.engine.paper.entry.entries.Var
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.entity
 import com.typewritermc.engine.paper.utils.item.Item
 import kotlinx.coroutines.Dispatchers
 import lirand.api.extensions.inventory.get
@@ -50,7 +50,7 @@ class RemoveItemFromSlotActionEntry(
     val item: Optional<Var<Item>> = Optional.empty(),
 ) : ActionEntry {
     override fun ActionTrigger.execute() {
-        Dispatchers.Sync.launch {
+        Dispatchers.entity(player).launch {
             val slot = slot.get(player, context)
             if (item.isPresent) {
                 val item = item.get().get(player, context)

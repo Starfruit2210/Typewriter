@@ -10,6 +10,9 @@ import com.typewritermc.engine.paper.entry.audience.SingleKeyedFilter
 import com.typewritermc.engine.paper.entry.entries.*
 import com.typewritermc.engine.paper.plugin
 import com.typewritermc.engine.paper.utils.asMini
+import com.typewritermc.engine.paper.utils.entity
+import com.typewritermc.core.utils.launch
+import kotlinx.coroutines.Dispatchers
 import com.typewritermc.engine.paper.utils.item.Item
 import com.typewritermc.engine.paper.utils.server
 import lirand.api.extensions.events.unregister
@@ -167,7 +170,7 @@ class ItemSlotBinderDisplay(
                 SlotReplacementStrategy.MOVE_OR_DROP -> {
                     player.sendMessage("<red>Some items got dropped because the inventory is full.".asMini())
                     // TODO: Make the player drop the item possible from 1.21.4 onwards
-                    player.world.dropItem(player.location, currentItem)
+                    Dispatchers.entity(player).launch { player.world.dropItem(player.location, currentItem) }
                 }
 
                 SlotReplacementStrategy.MOVE_OR_REPLACE -> resetItem = currentItem

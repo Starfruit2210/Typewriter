@@ -1,6 +1,6 @@
 package com.typewritermc.engine.paper.content.modes
 
-import com.github.shynixn.mccoroutine.bukkit.launch
+import com.typewritermc.core.utils.launch
 import com.typewritermc.core.entries.Entry
 import com.typewritermc.core.entries.Ref
 import com.typewritermc.core.utils.failure
@@ -14,7 +14,8 @@ import com.typewritermc.engine.paper.entry.fieldValue
 import com.typewritermc.engine.paper.entry.triggerFor
 import com.typewritermc.core.interaction.context
 import com.typewritermc.engine.paper.logger
-import com.typewritermc.engine.paper.plugin
+import com.typewritermc.engine.paper.utils.entity
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import org.bukkit.entity.Player
 import java.lang.reflect.Type
@@ -32,7 +33,7 @@ abstract class ImmediateFieldValueContentMode<T : Any>(context: ContentContext, 
             ?: return failure("No fieldPath found for ${this::class.simpleName}. This is a bug. Please report it.")
 
         // Needs to complete the initialisation so that we can properly get the value and end the content mode
-        plugin.launch {
+        Dispatchers.entity(player).launch {
             delay(200.milliseconds)
             try {
                 val value = value()

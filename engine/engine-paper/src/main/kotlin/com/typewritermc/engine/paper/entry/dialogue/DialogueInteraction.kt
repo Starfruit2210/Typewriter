@@ -23,24 +23,28 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.koin.java.KoinJavaComponent
 import java.time.Duration
+import java.util.concurrent.ConcurrentHashMap
 
 class DialogueInteraction(
     private val player: Player,
     initialInteractionContext: InteractionContext,
     initialEntry: DialogueEntry,
 ) : Interaction, KoinComponent {
-    private val _speakers: MutableSet<Ref<SpeakerEntry>> = mutableSetOf()
+    private val _speakers: MutableSet<Ref<SpeakerEntry>> = ConcurrentHashMap.newKeySet()
     val speakers: Set<Ref<SpeakerEntry>> by ::_speakers
 
     private val factDatabase: FactDatabase by inject()
 
+    @Volatile
     internal var currentEntry: DialogueEntry = initialEntry
+    @Volatile
     private var currentMessenger = initialEntry.messenger(player, initialInteractionContext) ?: EmptyDialogueMessenger(
         player,
         initialInteractionContext,
         initialEntry
     )
     private var playTime = Duration.ZERO
+    @Volatile
     var isActive = false
 
     override val context: InteractionContext

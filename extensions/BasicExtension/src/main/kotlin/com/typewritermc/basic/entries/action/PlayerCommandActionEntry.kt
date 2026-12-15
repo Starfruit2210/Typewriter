@@ -16,7 +16,7 @@ import com.typewritermc.engine.paper.entry.entries.ConstVar
 import com.typewritermc.engine.paper.entry.entries.Var
 import com.typewritermc.engine.paper.extensions.placeholderapi.parsePlaceholders
 import com.typewritermc.engine.paper.plugin
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.entity
 import com.typewritermc.engine.paper.utils.server
 import kotlinx.coroutines.Dispatchers
 
@@ -50,7 +50,7 @@ class PlayerCommandActionEntry(
         val command = command.get(player, context)
         // Run in main thread
         if (command.isBlank()) return
-        Dispatchers.Sync.launch {
+        Dispatchers.entity(player).launch {
             val attachment = if (sudo) {
                 player.addAttachment(plugin)
             } else null

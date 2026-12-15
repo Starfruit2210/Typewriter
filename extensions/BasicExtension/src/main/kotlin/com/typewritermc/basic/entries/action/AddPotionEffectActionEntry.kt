@@ -13,7 +13,7 @@ import com.typewritermc.engine.paper.entry.entries.ActionEntry
 import com.typewritermc.engine.paper.entry.entries.ActionTrigger
 import com.typewritermc.engine.paper.entry.entries.ConstVar
 import com.typewritermc.engine.paper.entry.entries.Var
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.entity
 import com.typewritermc.engine.paper.utils.toTicks
 import kotlinx.coroutines.Dispatchers
 import org.bukkit.potion.PotionEffect
@@ -60,7 +60,7 @@ class AddPotionEffectActionEntry(
             particles,
             icon
         )
-        Dispatchers.Sync.launch {
+        Dispatchers.entity(player).launch {
             player.addPotionEffect(potion)
         }
     }

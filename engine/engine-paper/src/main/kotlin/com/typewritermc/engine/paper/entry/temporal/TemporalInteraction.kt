@@ -35,8 +35,10 @@ class TemporalInteraction(
     val eventTriggers: List<EventTrigger>,
     private val settings: TemporalSettings,
 ) : Interaction {
+    @Volatile
     internal var state = STARTING
         private set
+    @Volatile
     private var playTime = Duration.ofMillis(-1)
     val frame: Int get() = (playTime.toMillis() / 50).toInt()
 
@@ -96,7 +98,9 @@ class TemporalInteraction(
                 }
             }.joinAll()
         }
-        AsyncCinematicTickEvent(player, frame).callEvent()
+        Dispatchers.UntickedAsync.switchContext {
+            AsyncCinematicTickEvent(player, frame).callEvent()
+        }
 
         if (canEnd) {
             TemporalStopTrigger.triggerFor(player, context)

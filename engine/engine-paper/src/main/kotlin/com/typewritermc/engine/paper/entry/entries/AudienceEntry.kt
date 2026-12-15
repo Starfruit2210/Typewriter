@@ -80,6 +80,7 @@ enum class AudienceDisplayState(val displayName: String, val color: String) {
 private val membershipLock = ReentrantLock()
 
 abstract class AudienceDisplay : Listener {
+    @Volatile
     var isActive = false
         private set
     private val memberIds: MutableSet<UUID> = Sets.newConcurrentHashSet()

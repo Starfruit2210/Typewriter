@@ -234,7 +234,7 @@ class CameraCinematicAction(
 
         sendFakeFlight()
 
-        Dispatchers.Sync.switchContext {
+        Dispatchers.entity(this@setup).switchContext {
             addPotionEffect(PotionEffect(INVISIBILITY, INFINITE_DURATION, 0, false, false))
 
             // TODO: Remove this and the release in teardown once the visibility extension is
@@ -315,7 +315,7 @@ class CameraCinematicAction(
         listener?.unregister()
         listener = null
 
-        Dispatchers.Sync.switchContext {
+        Dispatchers.entity(this@teardown).switchContext {
             interceptor?.cancel()
             interceptor = null
 
@@ -488,8 +488,8 @@ private class TeleportCameraAction(
 
     override suspend fun tickSegment(frame: Int) {
         val position = path.interpolate(frame)
-        Dispatchers.Sync.switchContext {
-            player.teleport(position.toBukkitLocation())
+        Dispatchers.entity(player).switchContext {
+            player.teleportAsync(position.toBukkitLocation())
             player.sendFakeFlight()
         }
     }

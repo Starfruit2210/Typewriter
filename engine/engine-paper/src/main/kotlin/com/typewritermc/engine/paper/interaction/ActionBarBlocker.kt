@@ -7,7 +7,6 @@ import com.github.retrooper.packetevents.event.PacketSendEvent
 import com.github.retrooper.packetevents.protocol.packettype.PacketType.Play
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerActionBar
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSystemChatMessage
-import com.github.shynixn.mccoroutine.bukkit.registerSuspendingEvents
 import com.typewritermc.engine.paper.plugin
 import com.typewritermc.engine.paper.utils.server
 import net.kyori.adventure.text.Component
@@ -17,6 +16,7 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerQuitEvent
 import org.koin.java.KoinJavaComponent.get
+import java.util.concurrent.ConcurrentHashMap
 import java.util.*
 import java.util.concurrent.ConcurrentLinkedQueue
 
@@ -24,10 +24,10 @@ class ActionBarBlockerHandler :
     PacketListenerAbstract(PacketListenerPriority.LOW), Listener {
     fun initialize() {
         PacketEvents.getAPI().eventManager.registerListener(this)
-        server.pluginManager.registerSuspendingEvents(this, plugin)
+        server.pluginManager.registerEvents(this, plugin)
     }
 
-    private val blockers = mutableMapOf<UUID, ActionBarBlocker>()
+    private val blockers = ConcurrentHashMap<UUID, ActionBarBlocker>()
 
     override fun onPacketSend(event: PacketSendEvent?) {
         if (event == null) return
@@ -58,8 +58,7 @@ class ActionBarBlockerHandler :
     }
 
     fun enable(player: Player) {
-        if (player.uniqueId in blockers) return
-        blockers[player.uniqueId] = ActionBarBlocker()
+        blockers.putIfAbsent(player.uniqueId, ActionBarBlocker())
     }
 
     fun disable(player: Player) {

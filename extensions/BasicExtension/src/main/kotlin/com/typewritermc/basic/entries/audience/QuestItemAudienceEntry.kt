@@ -8,7 +8,7 @@ import com.typewritermc.core.extension.annotations.Entry
 import com.typewritermc.core.extension.annotations.Help
 import com.typewritermc.core.utils.launch
 import com.typewritermc.engine.paper.entry.entries.*
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.entity
 import com.typewritermc.engine.paper.utils.item.Item
 import io.papermc.paper.event.player.PlayerItemFrameChangeEvent
 import kotlinx.coroutines.Dispatchers
@@ -73,11 +73,11 @@ class QuestItemAudienceDisplay(
     private var ticks = 0
 
     override fun onPlayerAdd(player: Player) {
-        Dispatchers.Sync.launch { reconcile(player) }
+        Dispatchers.entity(player).launch { reconcile(player) }
     }
 
     override fun onPlayerRemove(player: Player) {
-        Dispatchers.Sync.launch { stock.takeBack(player) }
+        Dispatchers.entity(player).launch { stock.takeBack(player) }
     }
 
     /** The pass that hands the item out and catches whatever got past the refusals, a /clear or a plugin. */
@@ -85,14 +85,14 @@ class QuestItemAudienceDisplay(
         if (++ticks % RECONCILE_INTERVAL_TICKS != 0) return
         val audience = players
         if (audience.isEmpty()) return
-        Dispatchers.Sync.launch { audience.forEach(::reconcile) }
+        audience.forEach { player -> Dispatchers.entity(player).launch { reconcile(player) } }
     }
 
     /**
-     * Call on the main thread, as the audience tick loop does not run there.
+     * Call on the player's thread, as the audience tick loop does not run there.
      *
      * Whether the player is still in the audience is asked again here rather than taken from whoever queued
-     * this. A tick takes the audience as it is and reaches the main thread a moment later, by which time the
+     * this. A tick takes the audience as it is and reaches the player's thread a moment later, by which time the
      * player may have been let go of and had their item taken back, and handing it over again would leave
      * them with one that nothing is left to take.
      */
@@ -126,7 +126,7 @@ class QuestItemAudienceDisplay(
     private fun guardCreativeWrite(event: InventoryCreativeEvent, player: Player) {
         if (!event.currentItem.carriesQuestItemOf(ref) && !event.cursor.carriesQuestItemOf(ref)) return
         event.isCancelled = true
-        Dispatchers.Sync.launch { player.updateInventory() }
+        Dispatchers.entity(player).launch { player.updateInventory() }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

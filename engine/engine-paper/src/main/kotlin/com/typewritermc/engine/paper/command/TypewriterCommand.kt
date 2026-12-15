@@ -6,7 +6,8 @@ import com.typewritermc.core.books.pages.PageType
 import com.typewritermc.core.entries.Query
 import com.typewritermc.core.entries.formattedName
 import com.typewritermc.core.interaction.context
-import com.typewritermc.core.utils.UntickedAsync
+import com.typewritermc.engine.paper.utils.Global
+import com.typewritermc.engine.paper.utils.onEntity
 import com.typewritermc.core.utils.launch
 import com.typewritermc.engine.paper.command.dsl.*
 import com.typewritermc.engine.paper.entry.TriggerableEntry
@@ -79,9 +80,11 @@ private fun CommandTree.reloadCommand() = literal("reload") {
     withPermission("typewriter.reload")
     executes {
         sender.msg("Reloading configuration...")
-        Dispatchers.UntickedAsync.launch {
+        Dispatchers.Global.launch {
             plugin.reload()
-            sender.msg("Configuration reloaded!")
+            val target = sender
+            if (target is Player) target.onEntity { target.msg("Configuration reloaded!") }
+            else target.msg("Configuration reloaded!")
         }
     }
 }

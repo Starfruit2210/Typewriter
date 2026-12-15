@@ -87,13 +87,10 @@ class FactDatabase : KoinComponent {
     }
 
     private fun removeExpiredFacts() {
-        val expiredIds = cache.entries.mapNotNull { (id, data) ->
-            val entry = Query.findById<ExpirableFactEntry>(id.entryId) ?: return@mapNotNull null
-            if (!entry.hasExpired(id, data)) return@mapNotNull null
-            id
+        cache.entries.forEach { (id, data) ->
+            val entry = Query.findById<ExpirableFactEntry>(id.entryId) ?: return@forEach
+            if (entry.hasExpired(id, data)) cache.remove(id, data)
         }
-
-        expiredIds.forEach { cache.remove(it) }
     }
 
     internal operator fun get(id: FactId): FactData? = cache[id]

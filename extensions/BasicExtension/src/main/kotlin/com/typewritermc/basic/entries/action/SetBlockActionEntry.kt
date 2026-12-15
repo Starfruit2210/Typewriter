@@ -14,7 +14,7 @@ import com.typewritermc.engine.paper.entry.entries.ActionEntry
 import com.typewritermc.engine.paper.entry.entries.ActionTrigger
 import com.typewritermc.engine.paper.entry.entries.ConstVar
 import com.typewritermc.engine.paper.entry.entries.Var
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.region
 import com.typewritermc.engine.paper.utils.toBukkitLocation
 import kotlinx.coroutines.Dispatchers
 import org.bukkit.Material
@@ -43,9 +43,10 @@ class SetBlockActionEntry(
     val location: Var<Position> = ConstVar(Position.ORIGIN),
 ) : ActionEntry {
     override fun ActionTrigger.execute() {
-        Dispatchers.Sync.launch {
-            val bukkitLocation = location.get(player, context).toBukkitLocation()
-            bukkitLocation.block.type = material.get(player, context)
+        val bukkitLocation = location.get(player, context).toBukkitLocation()
+        val material = material.get(player, context)
+        Dispatchers.region(bukkitLocation).launch {
+            bukkitLocation.block.type = material
         }
     }
 }

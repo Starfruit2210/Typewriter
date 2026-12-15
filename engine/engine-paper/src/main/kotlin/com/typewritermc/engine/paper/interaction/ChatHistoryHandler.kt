@@ -11,7 +11,6 @@ import com.github.retrooper.packetevents.protocol.packettype.PacketType
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChatMessage
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDisguisedChat
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSystemChatMessage
-import com.github.shynixn.mccoroutine.bukkit.registerSuspendingEvents
 import com.google.common.cache.CacheBuilder
 import com.typewritermc.engine.paper.extensions.packetevents.sendPacketTo
 import com.typewritermc.engine.paper.plugin
@@ -32,6 +31,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.koin.java.KoinJavaComponent.get
 import java.time.Duration
+import java.util.concurrent.ConcurrentHashMap
 import java.util.*
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
@@ -99,10 +99,10 @@ class ChatHistoryHandler :
 
     fun initialize() {
         PacketEvents.getAPI().eventManager.registerListener(this)
-        server.pluginManager.registerSuspendingEvents(this, plugin)
+        server.pluginManager.registerEvents(this, plugin)
     }
 
-    private val histories = mutableMapOf<UUID, ChatHistory>()
+    private val histories = ConcurrentHashMap<UUID, ChatHistory>()
 
     // When the server sends a message to the player
     override fun onPacketSend(event: PacketSendEvent?) {

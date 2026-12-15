@@ -8,6 +8,7 @@ import com.typewritermc.core.entries.Query
 import com.typewritermc.engine.paper.command.dsl.DslCommand
 import com.typewritermc.engine.paper.entry.entries.CustomCommandEntry
 import com.typewritermc.engine.paper.plugin
+import com.typewritermc.engine.paper.utils.onEntity
 import com.typewritermc.engine.paper.utils.server
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import java.lang.invoke.MethodHandles
@@ -40,8 +41,8 @@ class TypewriterCommandManager {
             dispatcher.register(it, plugin.name.lowercase())
         }
 
-        server.onlinePlayers.forEach {
-            it.updateCommands()
+        server.onlinePlayers.forEach { player ->
+            player.onEntity { player.updateCommands() }
         }
     }
 

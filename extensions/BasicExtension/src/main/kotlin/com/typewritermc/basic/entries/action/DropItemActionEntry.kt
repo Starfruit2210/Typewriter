@@ -13,7 +13,7 @@ import com.typewritermc.engine.paper.entry.entries.ActionEntry
 import com.typewritermc.engine.paper.entry.entries.ActionTrigger
 import com.typewritermc.engine.paper.entry.entries.ConstVar
 import com.typewritermc.engine.paper.entry.entries.Var
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.region
 import com.typewritermc.engine.paper.utils.item.Item
 import com.typewritermc.engine.paper.utils.toBukkitLocation
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +48,7 @@ class DropItemActionEntry(
         }
         val item = item.get(player, context).build(player, context)
         // Run on main thread
-        Dispatchers.Sync.launch {
+        Dispatchers.region(location).launch {
             location.world.dropItem(location, item)
         }
     }

@@ -11,7 +11,7 @@ import com.typewritermc.engine.paper.extensions.placeholderapi.parsePlaceholders
 import com.typewritermc.engine.paper.utils.GenericPlayerStateProvider.EXP
 import com.typewritermc.engine.paper.utils.GenericPlayerStateProvider.LEVEL
 import com.typewritermc.engine.paper.utils.PlayerState
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.entity
 import com.typewritermc.engine.paper.utils.restore
 import com.typewritermc.engine.paper.utils.state
 import kotlinx.coroutines.Dispatchers
@@ -106,7 +106,7 @@ class DisplayDialogueCinematicAction(
         super.teardown()
         teardown?.invoke(player)
         reset?.invoke(player)
-        Dispatchers.Sync.switchContext {
+        Dispatchers.entity(player).switchContext {
             player.restore(state)
         }
     }

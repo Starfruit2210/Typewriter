@@ -11,7 +11,7 @@ import com.typewritermc.engine.paper.entry.entries.ActionEntry
 import com.typewritermc.engine.paper.entry.entries.ActionTrigger
 import com.typewritermc.engine.paper.entry.entries.ConstVar
 import com.typewritermc.engine.paper.entry.entries.Var
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.entity
 import kotlinx.coroutines.Dispatchers
 import org.bukkit.potion.PotionEffectType
 
@@ -37,7 +37,7 @@ class RemovePotionEffectActionEntry(
     val potionEffect: Var<PotionEffectType> = ConstVar(PotionEffectType.SPEED),
 ) : ActionEntry {
     override fun ActionTrigger.execute() {
-        Dispatchers.Sync.launch {
+        Dispatchers.entity(player).launch {
             player.removePotionEffect(potionEffect.get(player, context))
         }
     }

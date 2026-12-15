@@ -53,10 +53,11 @@ class PlayerHides : Listener, KoinComponent {
      */
     fun hide(owner: Any, viewer: Player, target: Player) {
         if (viewer.uniqueId == target.uniqueId) return
-        // Bukkit refuses to hide anything once the plugin is disabled. Calling it first means a
+        // Bukkit refuses to hide anything once the plugin is disabled. Bailing out first means a
         // refusal leaves no record, which would otherwise keep the pair hidden for an owner whose
-        // hide never reached the client.
-        viewer.hidePlayer(plugin, target)
+        // hide never reached the client. The hide itself runs on the viewer's thread for Folia.
+        if (!plugin.isEnabled) return
+        viewer.onEntity { viewer.hidePlayer(plugin, target) }
         ownersByPair.compute(HidePair(viewer.uniqueId, target.uniqueId)) { _, existing ->
             (existing ?: identityOwners()).apply { add(OwnerRef(owner)) }
         }
@@ -107,7 +108,7 @@ class PlayerHides : Listener, KoinComponent {
     private fun reveal(pair: HidePair) {
         val viewer = server.getPlayer(pair.viewer) ?: return
         val target = server.getPlayer(pair.target) ?: return
-        viewer.showPlayer(plugin, target)
+        viewer.onEntity { viewer.showPlayer(plugin, target) }
     }
 
     private fun identityOwners(): MutableSet<OwnerRef> = ConcurrentHashMap.newKeySet()

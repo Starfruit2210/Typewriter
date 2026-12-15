@@ -29,11 +29,6 @@ public class TypewriterPaperLoader implements PluginLoader {
         addDependency(classpathBuilder, "com.corundumstudio.socketio:netty-socketio:1.7.19",
                 central);
 
-        addDependency(classpathBuilder,
-                "com.github.shynixn.mccoroutine:mccoroutine-bukkit-api:2.22.0", central);
-        addDependency(classpathBuilder,
-                "com.github.shynixn.mccoroutine:mccoroutine-bukkit-core:2.22.0", central);
-
         addDependency(classpathBuilder, "io.ktor:ktor-server-core-jvm:2.3.13", central);
         addDependency(classpathBuilder, "io.ktor:ktor-server-netty-jvm:2.3.13", central);
         addDependency(classpathBuilder, "org.jetbrains.kotlinx:kotlinx-serialization-core:1.11.0",

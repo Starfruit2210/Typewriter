@@ -5,7 +5,7 @@ import com.google.gson.Gson
 import com.typewritermc.core.TypewriterCore
 import com.typewritermc.core.interaction.SessionTracker
 import com.typewritermc.core.serialization.createDataSerializerGson
-import com.typewritermc.core.utils.launch
+import com.typewritermc.core.utils.switchContext
 import com.typewritermc.engine.paper.command.TypewriterCommandManager
 import com.typewritermc.engine.paper.content.ContentHandler
 import com.typewritermc.engine.paper.entry.*
@@ -36,13 +36,14 @@ import com.typewritermc.engine.paper.ui.CommunicationHandler
 import com.typewritermc.engine.paper.ui.PanelHost
 import com.typewritermc.engine.paper.ui.Writers
 import com.typewritermc.engine.paper.utils.PlayerHides
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.Global
 import com.typewritermc.engine.paper.utils.createBukkitDataParser
 import com.typewritermc.loader.DependencyChecker
 import io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import lirand.api.architecture.KotlinPlugin
 import org.bukkit.plugin.Plugin
 import org.bukkit.plugin.java.JavaPlugin
@@ -66,6 +67,9 @@ import kotlin.time.Duration.Companion.seconds
 
 @Suppress("UnstableApiUsage")
 class TypewriterPaperPlugin : KotlinPlugin(), KoinComponent {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Global)
+    private val reloadMutex = Mutex()
+
     override fun onLoad() {
         super.onLoad()
         val modules = module {
@@ -141,7 +145,8 @@ class TypewriterPaperPlugin : KotlinPlugin(), KoinComponent {
         }
     }
 
-    override suspend fun onEnableAsync() {
+    override fun onEnable() {
+        super.onEnable()
         PacketEvents.getAPI().settings.downsampleColors(false)
 
         get<FactDatabase>().initialize()
@@ -171,7 +176,7 @@ class TypewriterPaperPlugin : KotlinPlugin(), KoinComponent {
         }
         // We want to initialize all the extensions after all the plugins have been enabled to make sure
         // that all the plugins are loaded.
-        Dispatchers.Sync.launch {
+        scope.launch {
             delay(100)
             load()
             get<CommunicationHandler>().initialize()
@@ -216,15 +221,22 @@ class TypewriterPaperPlugin : KotlinPlugin(), KoinComponent {
         get<TypewriterCore>().unload()
     }
 
-    suspend fun reload() {
-        unload()
-        load()
+    suspend fun reload() = Dispatchers.Global.switchContext {
+        reloadMutex.withLock {
+            unload()
+            load()
+        }
     }
 
     val isGeyserInstalled: Boolean by lazy { server.pluginManager.isPluginEnabled("Geyser-Spigot") }
     val isFloodgateInstalled: Boolean by lazy { server.pluginManager.isPluginEnabled("Floodgate") }
 
-    override suspend fun onDisableAsync() {
+    override fun onDisable() {
+        scope.cancel()
+        runBlocking { shutdown() }
+    }
+
+    private suspend fun shutdown() {
         get<StagingManager>().shutdown()
         get<FactDatabase>().shutdown()
         get<ChatHistoryHandler>().shutdown()

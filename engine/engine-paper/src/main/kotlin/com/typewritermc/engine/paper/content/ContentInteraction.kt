@@ -20,7 +20,7 @@ import com.typewritermc.engine.paper.interaction.PlayerSessionManager
 import com.typewritermc.engine.paper.interaction.interceptPackets
 import com.typewritermc.engine.paper.logger
 import com.typewritermc.engine.paper.plugin
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.entity
 import com.typewritermc.engine.paper.utils.msg
 import com.typewritermc.engine.paper.utils.playSound
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil
@@ -64,7 +64,7 @@ class ContentInteraction(
 
     override suspend fun initialize(): Result<Unit> {
         player.playSound("block.beacon.activate")
-        Dispatchers.Sync.switchContext {
+        Dispatchers.entity(player).switchContext {
             ContentEditorStartEvent(player).callEvent()
         }
         val mode = mode ?: return failure("No content mode found")
@@ -93,7 +93,7 @@ class ContentInteraction(
         val currentSlots = items.keys
         val newSlots = currentSlots - previousSlots
         val removedSlots = previousSlots - currentSlots
-        Dispatchers.Sync.switchContext {
+        Dispatchers.entity(player).switchContext {
             newSlots.forEach { slot ->
                 val originalItem = player.inventory.getItem(slot) ?: ItemStack.empty()
                 cachedOriginalItems.putIfAbsent(slot, originalItem)
@@ -150,7 +150,7 @@ class ContentInteraction(
         unregister()
         creativeGuard?.cancel()
         creativeGuard = null
-        Dispatchers.Sync.switchContext {
+        Dispatchers.entity(player).switchContext {
             cachedOriginalItems.forEach { (slot, item) ->
                 player.inventory.setItem(slot, item)
             }
@@ -194,7 +194,7 @@ class ContentInteraction(
         val written: ItemStack = SpigotReflectionUtil.encodeBukkitItemStack(packet.itemStack) ?: return
         if (contentItems.values.none { it.item.isSimilar(written) }) return
         event.isCancelled = true
-        Bukkit.getScheduler().runTask(plugin, Runnable { player.updateInventory() })
+        player.scheduler.run(plugin, { player.updateInventory() }, null)
     }
 
     @EventHandler

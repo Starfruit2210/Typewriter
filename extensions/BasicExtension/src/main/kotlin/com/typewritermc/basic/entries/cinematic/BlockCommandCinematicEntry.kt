@@ -16,7 +16,7 @@ import com.typewritermc.engine.paper.entry.entries.Segment
 import com.typewritermc.engine.paper.entry.temporal.SimpleCinematicAction
 import com.typewritermc.engine.paper.interaction.InterceptionBundle
 import com.typewritermc.engine.paper.interaction.interceptPackets
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.engine.paper.utils.entity
 import kotlinx.coroutines.Dispatchers
 import org.bukkit.entity.Player
 
@@ -85,7 +85,7 @@ class BlockCommandCinematicAction(
         bundle?.cancel()
         bundle = null
         if (ranCommands.isNotEmpty()) {
-            Dispatchers.Sync.switchContext {
+            Dispatchers.entity(player).switchContext {
                 ranCommands.forEach {
                     player.performCommand(it)
                 }

@@ -10,7 +10,9 @@ import com.typewritermc.engine.paper.entry.entries.Segment
 import com.typewritermc.engine.paper.entry.temporal.SimpleCinematicAction
 import com.typewritermc.engine.paper.extensions.placeholderapi.parsePlaceholders
 import com.typewritermc.engine.paper.plugin
-import com.typewritermc.engine.paper.utils.Sync
+import com.typewritermc.core.utils.launch
+import com.typewritermc.engine.paper.utils.Global
+import com.typewritermc.engine.paper.utils.entity
 import kotlinx.coroutines.Dispatchers
 import org.bukkit.entity.Player
 
@@ -45,7 +47,7 @@ class CinematicConsoleCommandEntry(
             player,
             this
         ) { command ->
-            player.server.dispatchCommand(player.server.consoleSender, command)
+            Dispatchers.Global.launch { player.server.dispatchCommand(player.server.consoleSender, command) }
         }
     }
 }
@@ -102,7 +104,7 @@ class CommandAction(
     override suspend fun startSegment(segment: CommandSegment) {
         super.startSegment(segment)
         if (segment.command.isBlank()) return
-        Dispatchers.Sync.switchContext {
+        Dispatchers.entity(player).switchContext {
             val attachment = if (segment.sudo) {
                 player.addAttachment(plugin)
             } else null

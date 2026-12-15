@@ -4,7 +4,8 @@ import com.google.gson.GsonBuilder
 import com.google.gson.annotations.SerializedName
 import com.typewritermc.core.utils.launch
 import com.typewritermc.engine.paper.plugin
-import com.typewritermc.engine.paper.utils.TickedAsync
+import com.typewritermc.engine.paper.utils.entity
+import com.typewritermc.engine.paper.utils.onEntity
 import com.typewritermc.engine.paper.utils.asMini
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -19,18 +20,20 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.text.DateFormat
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.seconds
 
 object Modrinth {
     private const val VERSIONS_URL = "https://api.modrinth.com/v2/project/typewriter/version"
+    @Volatile
     private var newVersion: ModrinthVersion? = null
-    private val notifiedPlayers = mutableSetOf<UUID>()
+    private val notifiedPlayers = ConcurrentHashMap.newKeySet<UUID>()
     private val listener = SimpleListener()
 
     suspend fun initialize() {
         plugin.listen<PlayerJoinEvent>(listener) {
             if (!canSendNotification(it.player)) return@listen
-            Dispatchers.TickedAsync.launch {
+            Dispatchers.entity(it.player).launch {
                 delay(5.seconds)
                 notifyPlayer(it.player)
             }
@@ -71,7 +74,7 @@ object Modrinth {
         """.trimMargin()
         )
 
-        plugin.server.onlinePlayers.forEach { notifyPlayer(it) }
+        plugin.server.onlinePlayers.forEach { player -> player.onEntity { notifyPlayer(player) } }
     }
 
     private fun findLatestVersion(versions: List<ModrinthVersion>): ModrinthVersion? {

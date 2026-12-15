@@ -28,7 +28,7 @@ private val inventoryFullMessage by snippet(
  * Keeps a player holding what the entry asks for: the right amount of the right item, and no quest items
  * they have no business with.
  *
- * Everything here writes to an inventory, so call it on the main thread.
+ * Everything here writes to an inventory, so call it on the player's thread.
  */
 internal class QuestItemStock(
     private val ref: Ref<QuestItemAudienceEntry>,

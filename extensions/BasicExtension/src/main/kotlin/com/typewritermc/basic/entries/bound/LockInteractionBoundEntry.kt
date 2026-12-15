@@ -117,7 +117,7 @@ class LockInteractionBound(
             player.fakeClearInventory()
         }
 
-        Dispatchers.Sync.switchContext {
+        Dispatchers.entity(player).switchContext {
             // TODO: Remove this and the release in teardown once the visibility extension is
             // released. Hiding the other players becomes opt in through a visibility rule, because
             // opting out of it here is not possible.
@@ -194,7 +194,7 @@ class LockInteractionBound(
         if (!player.isFloodgate) {
             player.restoreInventory()
         }
-        Dispatchers.Sync.switchContext {
+        Dispatchers.entity(player).switchContext {
             // Revealed only after the player is restored, so nobody sees them reappear at the
             // position the bound moved them to.
             player.restore(playerState)

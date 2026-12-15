@@ -37,7 +37,7 @@ data class PlayerState(
 
 enum class GenericPlayerStateProvider(private val store: Player.() -> Any, private val restore: Player.(Any) -> Unit) :
     PlayerStateProvider {
-    LOCATION({ location }, { teleport(it as Location) }),
+    LOCATION({ location }, { teleportAsync(it as Location) }),
     GAME_MODE({ gameMode }, { gameMode = it as GameMode }),
     EXP({ exp }, { exp = it as Float }),
     LEVEL({ level }, { level = it as Int }),

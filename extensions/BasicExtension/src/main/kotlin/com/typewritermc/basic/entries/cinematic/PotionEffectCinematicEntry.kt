@@ -72,7 +72,7 @@ class PotionEffectCinematicAction(
         val potionEffectType = segment.potionEffectType.get(player, context)
         state = player.state(EffectStateProvider(potionEffectType))
 
-        Dispatchers.Sync.switchContext {
+        Dispatchers.entity(player).switchContext {
             player.addPotionEffect(
                 PotionEffect(
                     potionEffectType,
@@ -94,7 +94,7 @@ class PotionEffectCinematicAction(
     private suspend fun restoreState() {
         val state = state ?: return
         this.state = null
-        Dispatchers.Sync.switchContext {
+        Dispatchers.entity(player).switchContext {
             player.restore(state)
         }
     }
