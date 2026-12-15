@@ -5,6 +5,7 @@ import com.typewritermc.engine.paper.entry.entries.EntityProperty
 import com.typewritermc.engine.paper.entry.entries.PropertyCollector
 import com.typewritermc.engine.paper.entry.entries.PropertyCollectorSupplier
 import com.typewritermc.engine.paper.entry.entries.PropertySupplier
+import com.typewritermc.engine.paper.utils.safeBlock
 import com.typewritermc.engine.paper.utils.toBukkitLocation
 import org.bukkit.SoundCategory
 import org.bukkit.entity.Player
@@ -50,8 +51,9 @@ class DisplayEntity(
         // FIXME: Magic number
         if ((lastSoundLocation.distanceSquared(activityManager.position) ?: 0.0) > 1.7) {
             lastSoundLocation = activityManager.position
-            val sound = lastSoundLocation.toBukkitLocation().block.blockData.soundGroup.stepSound
-            player.playSound(lastSoundLocation.toBukkitLocation(), sound, SoundCategory.NEUTRAL, 0.4f, 1.0f)
+            val loc = lastSoundLocation.toBukkitLocation()
+            val sound = loc.safeBlock.blockData.soundGroup.stepSound
+            player.playSound(loc, sound, SoundCategory.NEUTRAL, 0.4f, 1.0f)
         }
     }
 
