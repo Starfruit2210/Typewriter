@@ -109,15 +109,16 @@ class ChatHistoryHandler :
         try {
             if (event == null) return
             val message = findMessage(event) ?: return
+            val uuid = event.user?.uuid ?: return
             val component = message.message
-            val history = getHistory(event.user.uuid)
+            val history = getHistory(uuid)
 
             if (component is TextComponent && component.content().startsWith("no-index")) {
                 history.allowedMessageThrough()
                 return
             }
 
-            if (resendTokenRegistry.consume(event.user.uuid, component)) {
+            if (resendTokenRegistry.consume(uuid, component)) {
                 return
             }
 

@@ -31,7 +31,8 @@ class ActionBarBlockerHandler :
 
     override fun onPacketSend(event: PacketSendEvent?) {
         if (event == null) return
-        val blocker = blockers[event.user.uuid] ?: return
+        val uuid = event.user?.uuid ?: return
+        val blocker = blockers[uuid] ?: return
 
         val component = when (event.packetType) {
             Play.Server.SYSTEM_CHAT_MESSAGE -> {
